@@ -1,16 +1,16 @@
 # TVCap
 
-Mirror, capture and control an Apple TV from a Mac.
+Mirror, capture and control an Apple TV or a tvOS simulator from a Mac.
 
-TVCap shows your Apple TV live in a window, takes screenshots and recordings straight off the TV, keeps the last 30 seconds for replays, and works as a remote. Every button is also a `tvcap` command, so scripts can drive a real Apple TV.
+TVCap shows your Apple TV, or a running tvOS simulator, live in a window, takes screenshots and recordings straight off the TV, keeps the last 30 seconds for replays, and works as a remote. Every button is also a `tvcap` command, so scripts can drive a real Apple TV or a simulator.
 
 **[Download TVCap](https://github.com/matthewlyle/tvcap/releases/latest/download/TVCap.dmg)** · [Guide](https://tvcap.pages.dev)
 
 ## Requirements
 
 - macOS 26 or later, on an Apple silicon Mac
-- An Apple TV on the same network
-- Xcode, to pair the Apple TV with the Mac
+- An Apple TV on the same network, or Xcode with a tvOS simulator
+- Xcode, to pair an Apple TV with the Mac
 - Optional: ffmpeg, for GIFs and `tvcap frames`
 
 ## Setup
