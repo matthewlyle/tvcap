@@ -2,7 +2,7 @@
 
 Mirror, capture and control an Apple TV or a tvOS simulator from a Mac.
 
-TVCap shows your Apple TV, or a running tvOS simulator, live in a window, takes screenshots and recordings straight off the TV, keeps the last 30 seconds for replays, and works as a remote. Every button is also a `tvcap` command, so scripts can drive a real Apple TV or a simulator.
+TVCap shows your Apple TV, or a running tvOS simulator, live in a window, takes screenshots and recordings, edits and exports them, and works as a remote. Every button is also a `tvcap` command, so scripts can drive a real Apple TV or a simulator.
 
 **[Download TVCap](https://github.com/matthewlyle/tvcap/releases/latest/download/TVCap.dmg)** · [Guide](https://tvcap.pages.dev)
 
