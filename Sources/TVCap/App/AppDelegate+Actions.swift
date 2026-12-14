@@ -128,7 +128,7 @@ extension AppDelegate {
       app.lastItem?.representedObject = entry.id
     }
     let link = NSTextField(string: "")
-    link.placeholderString = "or start from a deep link: plex://movie/…"
+    link.placeholderString = "or start from a deep link: myapp://item/42"
     let stack = NSStackView(views: [name, app, link])
     stack.orientation = .vertical
     stack.alignment = .leading
