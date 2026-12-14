@@ -14,8 +14,10 @@ V=3.13
 OUT=python-bundle.partial
 
 [ -x "$SRC/bin/python$V" ] || { echo "make-python: no Python $V at $SRC" >&2; exit 1; }
-otool -L "$SRC/bin/python$V" | grep -q '@executable_path/../lib/libpython' \
-  || { echo "make-python: $SRC is not a relocatable build" >&2; exit 1; }
+# A relocatable build links libpython statically or through @executable_path.
+if otool -L "$SRC/bin/python$V" | grep -E 'libpython|Python\.framework' | grep -qv '@executable_path'; then
+  echo "make-python: $SRC is not a relocatable build" >&2; exit 1
+fi
 
 rm -rf "$OUT"
 mkdir -p "$OUT/bin" "$OUT/lib/python$V/site-packages"
