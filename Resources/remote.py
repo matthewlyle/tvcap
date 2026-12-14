@@ -28,6 +28,7 @@ import time
 
 import pyatv
 from pyatv.const import Protocol
+from pyatv.exceptions import PairingError
 from pyatv.protocols.companion import CompanionRemoteControl
 from pyatv.protocols.companion.api import HidCommand, MessageType
 from pyatv.protocols.companion.connection import FrameType
@@ -293,8 +294,13 @@ async def pair_pin(code):
         pairing.pin(code)
         await pairing.finish()
         done = pairing.has_paired
-    except Exception:
+    except PairingError:
         done = False
+    except Exception as error:
+        await pair_cancel()
+        if isinstance(error, asyncio.TimeoutError):
+            return "error the TV didn't answer"
+        return f"error {error or type(error).__name__}"
     if done:
         await pairing_storage.save()
     await pair_cancel()
