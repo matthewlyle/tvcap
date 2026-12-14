@@ -10,15 +10,16 @@ TVCap shows your Apple TV, or a running tvOS simulator, live in a window, takes 
 
 - macOS 26 or later, on an Apple silicon Mac
 - An Apple TV on the same network, or Xcode with a tvOS simulator
-- Xcode, to pair an Apple TV with the Mac
+- Xcode, only if the Apple TV's picture doesn't appear by itself
 - Optional: ffmpeg, for GIFs and `tvcap frames`
 
 ## Setup
 
 1. Open the download and drag TVCap to Applications.
-2. In Xcode, open Window › Devices and Simulators and pair the Apple TV. That pairing is how the Mac receives the TV's picture.
-3. Open TVCap and allow the camera and microphone. macOS delivers the TV's picture and sound through those permissions.
-4. Pair the remote when TVCap asks: type the code shown on the TV.
+2. Open TVCap and allow the camera and microphone. macOS delivers the TV's picture and sound through those permissions.
+3. Pair the remote when TVCap asks: type the code shown on the TV.
+
+If no picture appears, pair the Apple TV with the Mac once in Xcode, under Window › Devices and Simulators.
 
 For the `tvcap` command, choose TVCap › Install Command Line Tool.
 
