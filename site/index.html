@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TVCap</title>
+<meta name="claude:search" content="A plain one-page website for TVCap, a Mac app that shows an Apple TV or tvOS simulator in a window to control it, record it, and edit and export the recording.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111);--ink:light-dark(#111,#eee);--mute:light-dark(#666,#999);--line:light-dark(#e5e5e5,#2a2a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:680px;margin:0 auto;padding:56px 20px 80px}
+h1{font-size:40px;line-height:1.05;margin:0 0 12px}
+h2{font-size:20px;margin:44px 0 10px}
+p{margin:0 0 14px}
+.lede{font-size:20px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:16px}
+td{padding:7px 0;border-top:1px solid var(--line);vertical-align:top}
+td:first-child{width:9em;white-space:nowrap;padding-right:16px}
+kbd,code{font:15px ui-monospace,Menlo,monospace}
+pre{margin:0;padding:16px;overflow-x:auto;border:1px solid var(--line);border-radius:6px;font:14px/1.7 ui-monospace,Menlo,monospace}
+ol{padding-left:1.3em}li{margin-bottom:6px}
+footer{margin-top:56px;color:var(--mute);font-size:14px}
+.demo{position:relative;width:min(1100px,calc(100vw - 40px));margin:36px 0 28px 50%;transform:translateX(-50%);border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1600/830}
+.demo video{display:block;width:100%;height:100%;object-fit:cover}
+.prompt{position:absolute;left:16px;bottom:16px;padding:10px 14px;border-radius:8px;background:rgb(0 0 0/.62);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;font:14px/26px ui-monospace,Menlo,monospace;max-width:calc(100% - 32px)}
+.prompt{display:flex;max-height:calc(100% - 32px)}
+.prompt .win{height:78px;overflow:hidden}
+.prompt.open .win{height:auto;overflow-y:auto}
+.prompt.open ol{transform:none!important;transition:none}
+h3{font-size:16px;margin:28px 0 8px}
+.prompt ol{list-style:none;margin:0;padding:0;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.prompt li{margin:0;opacity:.38;transition:opacity .3s}
+.prompt button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.prompt.open li{opacity:.6}
+.prompt.open li:hover,.prompt li:focus-within{opacity:1}
+.prompt button:focus-visible{outline:2px solid #f6b81c;outline-offset:2px;border-radius:3px}
+.prompt li.now{opacity:1}
+.prompt li.now button::before{content:"› ";color:#f6b81c}
+.prompt li:not(.now) button::before{content:"  ";white-space:pre}
+@media (prefers-reduced-motion:reduce){.prompt ol,.prompt li{transition:none}}
+.wide{width:min(1100px,calc(100vw - 40px));margin:18px 0 28px 50%;transform:translateX(-50%);border-radius:10px;overflow:hidden;background:#000;aspect-ratio:1600/830}
+.wide video,.wide img{display:block;width:100%;height:100%;object-fit:cover}
+.get{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:22px 0 0}
+.get span,.note{color:var(--mute);font-size:15px}
+.hero{margin-top:36px}
+.does{margin:28px 0 0;padding-left:1.2em}
+.does li{margin-bottom:4px}
+kbd{padding:1px 6px;border-radius:5px;background:var(--line)}
+.download{display:inline-block;padding:9px 18px;border:1px solid var(--line);border-radius:999px;color:inherit;text-decoration:none;font-weight:600}
+.download:hover{background:var(--line)}
+h2.ref{margin-top:72px;padding-top:24px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main>
+<h1>TVCap</h1>
+<p class="get"><a class="download" href="https://github.com/matthewlyle/tvcap/releases/latest/download/TVCap.dmg">Download TVCap</a></p>
+<figure class="demo" aria-label="TVCap moving around a tvOS simulator, taking a screenshot and a recording, and editing and saving each">
+<video id="demo" src="/_blob/aa6f2806a5ea9052cd65e18bd61f22c9" poster="/_blob/fc345300eb7bd950854d0f560f64323a" muted loop playsinline preload="auto"></video>
+<div class="prompt"><div class="win"><ol id="prompt" aria-label="Commands in the video. Choose one to jump to it."></ol></div></div>
+</figure>
+<script>
+(() => {
+  // Times are seconds into the video, logged by TVCap as each command arrived.
+  const steps = [
+    [1.56, 'tvcap key down'],
+    [2.95, 'tvcap key down'],
+    [4.34, 'tvcap key down'],
+    [5.93, 'tvcap key up'],
+    [7.81, 'tvcap snap shot.png'],
+    [10.94, 'tvcap edit shot.png'],
+    [13.42, 'tvcap editor backdrop lagoon'],
+    [15.06, 'tvcap editor frame tv'],
+    [16.7, 'tvcap editor box 1052 352 1848 416'],
+    [18.24, 'tvcap editor label 700 384 Move this up'],
+    [20.49, 'tvcap editor save'],
+    [23.04, 'tvcap editor close'],
+    [24.7, 'tvcap rec start clip.mov'],
+    [26.02, 'tvcap key down'],
+    [27.41, 'tvcap key down'],
+    [28.8, 'tvcap key up'],
+    [30.19, 'tvcap key up'],
+    [31.88, 'tvcap rec stop'],
+    [34.41, 'tvcap edit clip.mov'],
+    [37.04, 'tvcap editor trim 1 4.5'],
+    [38.88, 'tvcap editor play'],
+    [42.52, 'tvcap editor save'],
+    [47.42, 'tvcap editor close'],
+  ];
+  const video = document.getElementById('demo');
+  const list = document.getElementById('prompt');
+  const box = list.closest('.prompt'), win = list.parentElement;
+  // Each command jumps the video to its moment.
+  const items = steps.map(([at, text]) => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = text;
+    button.addEventListener('click', () => {
+      // On a touch screen the first tap only opens the list.
+      if (!box.classList.contains('open')) return open(true);
+      video.currentTime = at;
+      video.play().catch(() => {});
+    });
+    li.append(button);
+    list.append(li);
+    return li;
+  });
+  let shown = -2;
+  // Closed, it shows three lines around the current command; open, every command.
+  const open = (on) => {
+    if (box.classList.contains('open') === on) return;
+    box.classList.toggle('open', on);
+    win.scrollTop = on ? Math.max(shown - 3, 0) * 26 : 0;
+  };
+  box.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(true); });
+  box.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') open(false); });
+  box.addEventListener('focusin', () => open(true));
+  box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget)) open(false); });
+  document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) open(false); });
+  const update = () => {
+    const t = video.currentTime;
+    let i = -1;
+    while (i + 1 < steps.length && steps[i + 1][0] <= t) i++;
+    if (i === shown) return;
+    shown = i;
+    items.forEach((li, n) => li.classList.toggle('now', n === i));
+    // Keep the current command in the middle line of three.
+    list.style.transform = `translateY(${-(Math.max(i, 0) - 1) * 26}px)`;
+  };
+  const tick = () => { update(); requestAnimationFrame(tick); };
+  tick();
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still) video.controls = true; else video.play().catch(() => { video.controls = true; });
+  // Some hosts send the video whole rather than in ranges, which stops seeking.
+  // It's small, so play it from memory once it has downloaded.
+  fetch(video.getAttribute('src')).then((r) => (r.ok ? r.blob() : null)).then((blob) => {
+    if (!blob) return;
+    const at = video.currentTime, playing = !video.paused;
+    video.src = URL.createObjectURL(blob);
+    video.currentTime = at;
+    if (playing) video.play().catch(() => {});
+  }).catch(() => {});
+})();
+</script>
+</main>
+</body>
+</html>

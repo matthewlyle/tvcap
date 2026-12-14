@@ -1,0 +1,173 @@
+#!/bin/bash
+# Screenshots, recordings and remote presses for an Apple TV or a tvOS simulator.
+# `tvcap help` lists the commands. Every command prints one line starting "ok" or "error".
+#   TVCAP_DEVICE     the TV's AirPlay name (default: the one chosen in TVCap's settings)
+#   TVCAP_DATA       where the socket and log go (default: ~/Library/Application Support/TVCap)
+#   TVCAP_BIN        the app's binary (default: the one inside TVCap.app)
+#   TVCAP_NO_LAUNCH  set to fail when TVCap isn't running
+#   WAIT             the reply timeout in seconds (default: 30)
+set -euo pipefail
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+DIR="$(cd "$(dirname "$SELF")" && pwd)"
+case "$DIR" in
+  */Contents/Resources) APP="${DIR%/Contents/Resources}" ;;
+  *) APP="$DIR/TVCap.app" ;;
+esac
+DATA="${TVCAP_DATA:-$HOME/Library/Application Support/TVCap}"
+mkdir -p "$DATA"
+SOCK="$DATA/tvcap.sock"
+LOG="$DATA/tvcap.log"
+DEVICE_ARGS=()
+[ -n "${TVCAP_DEVICE:-}" ] && DEVICE_ARGS=(--device "$TVCAP_DEVICE")
+
+send() { printf '%s\n' "$*" | nc -U -w "${WAIT:-30}" "$SOCK"; }
+
+BIN="${TVCAP_BIN:-$APP/Contents/MacOS/TVCap}"
+help() { [ -x "$BIN" ] || { echo "tvcap: TVCap.app not found beside this script; build it with ./build.sh" >&2; exit 1; }; "$BIN" commands "$@"; }
+usage() { help >&2; exit 64; }
+ARGC=$#
+want() { [ "$ARGC" -gt "$1" ] || usage; }
+
+running() { [ -S "$SOCK" ] && printf 'status\n' | nc -U -w 3 "$SOCK" >/dev/null 2>&1; }
+
+app_running() { pgrep -f "TVCap.app/Contents/MacOS/TVCap" >/dev/null; }
+
+ensure() {
+  running && return
+  [ -z "${TVCAP_NO_LAUNCH:-}" ] || { echo "tvcap: TVCap is not running" >&2; exit 1; }
+  if ! app_running; then
+    rm -f "$SOCK"
+    : > "$LOG"
+    # Run from a shell, macOS denies camera access without asking.
+    open -g -a "$APP" --stderr "$LOG" --args serve ${DEVICE_ARGS[@]+"${DEVICE_ARGS[@]}"} --socket "$SOCK"
+  fi
+  for _ in $(seq 1 125); do
+    running && return
+    if grep -q '^ERROR' "$LOG" 2>/dev/null; then cat "$LOG" >&2; exit 1; fi
+    sleep 0.2
+  done
+  if app_running; then
+    echo "tvcap: TVCap is open but not answering. On first use it waits for you to allow camera access: look for its prompt on screen." >&2
+  else
+    echo "tvcap: TVCap did not start; see $LOG" >&2
+  fi
+  exit 1
+}
+
+check() {
+  local out; out="$(cat)"
+  echo "$out"
+  [[ "$out" == ok* ]]
+}
+
+abs() { [[ "$1" = /* ]] && echo "$1" || echo "$PWD/$1"; }
+
+# On the 0-255 change scale a focus move scores 10-70 in its block. Compression flicker stays below 3.
+frames() {
+  local mov; mov="$(abs "$1")"
+  local start="${2:-6}"
+  local events="${mov%.*}.events.json"
+  local pts changes; pts="$(mktemp)"; changes="$(mktemp)"
+  ffprobe -v error -select_streams v:0 -show_entries frame=pts_time -of csv=p=0 "$mov" > "$pts"
+  awk '
+    NR > 1 { d = ($1 - last) * 1000; n++; if (d > max) max = d
+      if (d < 25) b60++; else if (d < 37) b30++; else if (d < 46) b24++; else slow++ }
+    { last = $1 }
+    END { printf "%d frames over %.2f s\n", n + 1, last
+      printf "  gaps: %d at ~16.7 ms (60 Hz), %d at ~33 ms, %d at ~41.7 ms (24 Hz), %d longer (max %.0f ms)\n", b60, b30, b24, slow, max }' "$pts"
+  if [ ! -f "$events" ]; then
+    echo "  no $(basename "$events"): record with \`tvcap rec\` and press with \`tvcap key\` to time reactions"
+    rm -f "$pts" "$changes"; return
+  fi
+  ffmpeg -v error -i "$mov" -an -fps_mode passthrough \
+    -vf "format=gray,scale=32:18:flags=area,tblend=all_mode=difference" -f rawvideo -pix_fmt gray - 2>/dev/null |
+    od -An -v -tu1 | awk -v ptsf="$pts" '
+      BEGIN { while ((getline l < ptsf) > 0) t[n++] = l * 1000 }
+      { for (i = 1; i <= NF; i++) { if ($i > m) m = $i; if (++c == 576) { f++; print t[f], m; m = 0; c = 0 } } }' > "$changes"
+  jq -r '.presses[] | "\(.key) \(.t)"' "$events" | while read -r key t; do
+    awk -v key="$key" -v t="$t" -v start="$start" '
+      $1 <= t || done { next }
+      !first && $2 >= start { first = $1 }
+      first && $2 >= 3 { lastchange = $1 }
+      first && $1 - lastchange > 250 { done = 1 }
+      END { if (!first) printf "  %-12s at %6.0f ms: no visible change\n", key, t
+            else printf "  %-12s at %6.0f ms: reacts after %4.0f ms, settles after %4.0f ms\n", key, t, first - t, lastchange - t }' "$changes"
+  done
+  rm -f "$pts" "$changes"
+}
+
+latency() {
+  local n="${1:-10}" dir; dir="$(mktemp -d)"
+  ensure
+  send key left >/dev/null || true
+  sleep 1
+  local started; started="$(send rec start "$dir/latency.mov")"
+  [[ "$started" == ok* ]] || { echo "tvcap latency: $started" >&2; rm -rf "$dir"; return 1; }
+  sleep 0.5
+  for i in $(seq 1 "$n"); do
+    if (( i % 2 )); then send key right >/dev/null || true; else send key left >/dev/null || true; fi
+    sleep 2
+  done
+  send rec stop | check >/dev/null
+  { frames "$dir/latency.mov" || true; } | grep -oE "reacts after +[0-9]+|no visible change" | awk '
+    /no visible/ { missed++; next }
+    { v[++n] = $3 }
+    END { for (i = 1; i <= n; i++) for (j = i + 1; j <= n; j++) if (v[j] < v[i]) { t = v[i]; v[i] = v[j]; v[j] = t }
+      line = ""; for (i = 1; i <= n; i++) line = line v[i] " "
+      printf "median %d ms, p90 %d ms, max %d ms (n=%d%s)\n  %s\n", v[int((n + 1) / 2)], v[int(n * 0.9 + 0.5)], v[n], n, missed ? ", " missed " missed" : "", line }' || true
+  rm -rf "$dir"
+}
+
+case "${1:-}" in
+  show) ensure; send show | check ;;
+  shot) want 1; ensure; send shot "$(abs "$2")" ${3:+"$3"} | check ;;
+  rec)
+    want 1
+    case "$2" in
+      start) want 2; ensure; send rec start "$(abs "$3")" | check ;;
+      stop) ensure; send rec stop | check ;;
+      *)
+        want 2; ensure
+        started="$(send rec start "$(abs "$3")")"
+        [[ "$started" == ok* ]] || { echo "$started"; exit 1; }
+        trap 'send rec stop >/dev/null 2>&1' INT TERM
+        sleep "$2"
+        trap - INT TERM
+        send rec stop | check ;;
+    esac ;;
+  key) want 1; ensure; shift; WAIT=120 send key "$@" | check ;;
+  wake) ensure; WAIT=120 send wake | check ;;
+  source) ensure; if [ $# -gt 1 ]; then shift; send source "$@" | check; else send source | check | sed 's/ ; /\
+/g'; fi ;;
+  pair) ensure; send pair ${2:-} | check ;;
+  launch) want 1; ensure; send launch "$2" | check ;;
+  apps) ensure; send apps | check | tr "\037" "\n" ;;
+  type) want 1; ensure; shift; send type "$*" | check ;;
+  swipe) want 1; ensure; send swipe "$2" | check ;;
+  macro) want 1; ensure; shift; WAIT=900 send macro "$@" | check | tr "\037" "\n" ;;
+  gif) want 1; ensure; WAIT=600 send gif "$(abs "$2")" | check ;;
+  demo) want 1; ensure; send demo "$2" ${3:+"$(abs "$3")"} | check ;;
+  editor) want 1; ensure; WAIT=900 send "$@" | check ;;
+  sidebar|smooth) want 1; ensure; send "$@" | check ;;
+  panel|pacing) ensure; send "$@" | check ;;
+  edit) want 1; ensure; send edit "$(abs "$2")" | check ;;
+  snap) want 1; ensure; send snap "$(abs "$2")" | check ;;
+  palette) ensure; send palette | check ;;
+  safearea) want 1; ensure; send safearea "$2" | check ;;
+  scrub|slowmo) want 1; ensure; if [ "$2" = close ]; then send slowmo close; else send slowmo "$(abs "$2")"; fi | check ;;
+  frames) want 1; frames "$2" "${3:-}" ;;
+  latency) latency "${2:-10}" ;;
+  keepalive) want 1; ensure; send keepalive "$2" | check ;;
+  formats) ensure; send formats | check | tr " " "\n" ;;
+  status) running && send status || echo "not running" ;;
+  stop)
+    running && send quit || echo "not running"
+    for _ in $(seq 1 50); do app_running || break; sleep 0.1; done ;;
+  list) open -W -g -a "$APP" --stdout /dev/stdout --args list ;;
+  help|-h|--help) help ${2:+"$2"} ;;
+  *) usage ;;
+esac

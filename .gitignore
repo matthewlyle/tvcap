@@ -1,0 +1,19 @@
+# Built
+TVCap.app/
+python-bundle/
+release/
+site/dist/
+*.o
+__pycache__/
+.build/
+# Personal: your own macros and app shortcuts
+/macros/
+/shortcuts.json
+.demo-backup/
+# Logs and raw demo takes
+*.log
+site/demo/*.mov
+.DS_Store
+site/.wrangler/
+local.env
+python-bundle.partial/

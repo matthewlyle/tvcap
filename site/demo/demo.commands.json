@@ -1,0 +1,94 @@
+[
+  {
+    "t" : 1.5569999999999999,
+    "command" : "key down"
+  },
+  {
+    "t" : 2.952,
+    "command" : "key down"
+  },
+  {
+    "t" : 4.3419999999999996,
+    "command" : "key down"
+  },
+  {
+    "command" : "key up",
+    "t" : 5.9269999999999996
+  },
+  {
+    "command" : "snap \/var\/folders\/9g\/9f9m8s8d4fv65xwvwvd6s1p80000gn\/T\/\/shot.png",
+    "t" : 7.8120000000000003
+  },
+  {
+    "t" : 10.938000000000001,
+    "command" : "edit \/var\/folders\/9g\/9f9m8s8d4fv65xwvwvd6s1p80000gn\/T\/\/shot.png"
+  },
+  {
+    "t" : 13.414999999999999,
+    "command" : "editor backdrop lagoon"
+  },
+  {
+    "command" : "editor frame tv",
+    "t" : 15.058999999999999
+  },
+  {
+    "command" : "editor box 1052 352 1848 416",
+    "t" : 16.701000000000001
+  },
+  {
+    "command" : "editor label 700 384 Move this up",
+    "t" : 18.244
+  },
+  {
+    "t" : 20.486000000000001,
+    "command" : "editor save"
+  },
+  {
+    "t" : 23.036999999999999,
+    "command" : "editor close"
+  },
+  {
+    "command" : "rec start \/var\/folders\/9g\/9f9m8s8d4fv65xwvwvd6s1p80000gn\/T\/\/clip.mov",
+    "t" : 24.696999999999999
+  },
+  {
+    "command" : "key down",
+    "t" : 26.018999999999998
+  },
+  {
+    "t" : 27.408999999999999,
+    "command" : "key down"
+  },
+  {
+    "t" : 28.797999999999998,
+    "command" : "key up"
+  },
+  {
+    "command" : "key up",
+    "t" : 30.184999999999999
+  },
+  {
+    "t" : 31.879000000000001,
+    "command" : "rec stop"
+  },
+  {
+    "command" : "edit \/var\/folders\/9g\/9f9m8s8d4fv65xwvwvd6s1p80000gn\/T\/\/clip.mov",
+    "t" : 34.405000000000001
+  },
+  {
+    "t" : 37.039000000000001,
+    "command" : "editor trim 1 4.5"
+  },
+  {
+    "command" : "editor play",
+    "t" : 38.881999999999998
+  },
+  {
+    "command" : "editor save",
+    "t" : 42.524000000000001
+  },
+  {
+    "t" : 47.415999999999997,
+    "command" : "editor close"
+  }
+]
