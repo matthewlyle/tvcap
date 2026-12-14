@@ -22,4 +22,4 @@ TVCap shows your Apple TV, or a running tvOS simulator, live in a window, takes 
 
 For the `tvcap` command, choose TVCap › Install Command Line Tool.
 
-This repository holds releases only.
+This repository holds releases only. TVCap is free to use under the [MIT licence](LICENSE).
