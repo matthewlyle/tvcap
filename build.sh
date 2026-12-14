@@ -13,8 +13,12 @@ cp Resources/Info.plist TVCap.app/Contents/Info.plist
 if [ ! -f Resources/AppIcon.icon/Assets/tv.png ] || [ Resources/make-icon.swift -nt Resources/AppIcon.icon/Assets/tv.png ]; then
   swift Resources/make-icon.swift Resources/AppIcon.icon/Assets
 fi
-xcrun actool Resources/AppIcon.icon --compile TVCap.app/Contents/Resources --platform macosx --minimum-deployment-target 26.0 \
-  --app-icon AppIcon --output-partial-info-plist /dev/null >/dev/null
+ICON_LOG="$(xcrun actool Resources/AppIcon.icon --compile TVCap.app/Contents/Resources --platform macosx \
+  --minimum-deployment-target 26.0 --app-icon AppIcon --output-partial-info-plist /dev/null 2>&1)" || {
+  echo "build: the icon failed to compile (actool):" >&2
+  echo "$ICON_LOG" | sed -n 's|.*<string>\(.*\)</string>.*|  \1|p' >&2
+  exit 1
+}
 swift build -c release --arch arm64 -Xswiftc -file-prefix-map -Xswiftc "$PWD=." -Xcc "-ffile-prefix-map=$PWD=." 2>&1 | grep -E "error:" || true
 BIN="$(swift build -c release --arch arm64 --show-bin-path)/TVCap"
 [ -x "$BIN" ] || { echo "build: swift build failed; run it for the errors" >&2; exit 1; }
