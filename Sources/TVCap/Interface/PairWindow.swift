@@ -98,14 +98,14 @@ final class PairWindow: NSWindowController, NSTextFieldDelegate, NSWindowDelegat
     app?.remote.send("pair pin \(digits)") { [weak self] reply in
       guard let self else { return respond("error the pairing window closed") }
       self.code.isEnabled = true
-      let parts = reply.split(separator: " ")
-      guard parts.count == 2, parts[0] == "ok" else {
-        respond("error That code didn't match.")
-        return self.begin(note: "That code didn’t match.")
+      let outcome = PairOutcome(reply: reply)
+      guard case .paired(let identifier) = outcome else {
+        respond("error \(outcome.note ?? "")")
+        return self.begin(note: outcome.note)
       }
       respond("ok")
       self.paired = true
-      Prefs.atvIdentifiers[Source.deviceName] = String(parts[1])
+      Prefs.atvIdentifiers[Source.deviceName] = identifier
       self.app?.remote.restart()
       self.close()
       self.app?.flash("Remote paired with \(Source.deviceName)")
